@@ -1,0 +1,37 @@
+# One plugin repo per line (owner DJVega70). Order matters: if two repos build a plugin
+# with the same name, the one LOWER in this list wins (so keep newer repos lower).
+VCABusCompressor
+ConsoleChannelStrip
+PCMWorkstation
+PCMWorkstation2
+VegaSynth
+SSL
+My-Pro
+vega-eq
+vega-multisynth
+vega-autotune
+vega-chords
+vega-pump
+vega-delay
+vega-saturator
+vega-transient
+vega-vocal
+vega-imager
+vega-analyzer
+vega-sampler
+vega-glitch
+vega-swing
+vega-harmonic
+vega-restore
+vega-djfilter
+vega-tape
+vega-tape-processor
+vega-drums
+StudioReverbDJV
+vega-sphere
+vega-juno
+vega-tube-eq
+vega-keys
+vega-bass
+vega-organ
+vega-mastering

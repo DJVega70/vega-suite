@@ -1,0 +1,65 @@
+name: Build Vega Productions Suite
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  collect:
+    name: Collect plugins from every repo
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.SUITE_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq innoextract unzip
+      - name: Collect newest Windows x64 builds
+        run: ./scripts/collect.sh
+      - name: Summary
+        run: cat stage/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage
+          path: stage
+
+  installer:
+    name: Build installer
+    needs: collect
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: stage
+          path: stage
+      - name: Make sure Inno Setup is installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ver = Get-Date -Format 'yyyy.M.d'
+          $count = (Get-ChildItem stage\VST3).Count
+          Write-Host "$count plugins in this build"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver.${{ github.run_number }}" suite.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VegaProductions-Suite-Setup
+          path: output/VegaProductions-Suite-Setup.exe
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "suite-$(Get-Date -Format 'yyyy-MM-dd')-${{ github.run_number }}"
+          gh release create $tag output/VegaProductions-Suite-Setup.exe stage/SUMMARY.md `
+            --repo ${{ github.repository }} --title "Vega Productions Suite ($tag)" `
+            --notes-file stage/SUMMARY.md --latest
